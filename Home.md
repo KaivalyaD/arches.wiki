@@ -1,9 +1,17 @@
 # Welcome to the Arches wiki!
 
-# About
+# About Arches
 
-# Building
+Platforms Supported: Windows, Linux
 
 ## Building Arches
 
+### Windows
+
+### Linux
+
 ## Building the RISC-V GCC Compiler
+
+### Windows
+
+### Linux
