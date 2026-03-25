@@ -1,4 +1,4 @@
-# Quick Start
+# Getting Started
 
 # Simulating a Custom Kernel
 
