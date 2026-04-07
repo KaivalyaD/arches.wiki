@@ -120,11 +120,11 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     +--------------------+------------------+---------------------+
    ```
 
-3. The least significant 7 bits in the `U` instruction format are used to specify an `opcode`. Each `opcode` has a unique bit-pattern which the instruction decoding hardware of a thread processor uses to decode the instruction's format, and the specific operation the instruction was issued to perform. For readability, the RISC-V specification has assigned a name to every opcode.
+3. The least significant 7 bits in the `U` instruction format are occupied by an `opcode`. Each opcode has a unique bit-pattern, which the instruction decoding hardware of a thread processor uses to decode the instruction's format and the specific operation the instruction was issued to perform. For readability, the RISC-V specification has assigned a name to every opcode.
 
-    Of all the `32/64-bit RISC-V General ISA` (`RV32/64G`) `opcode`s, 4 are recommended for extending the ISA. They are called `custom-0`, `custom-1`, `custom-2` and `custom-3`. You can read more about `opcode`s here: [Appendix A: RV32/64G Instruction Set Listings](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32-64g).
+    Of all the `32/64-bit RISC-V General ISA` (`RV32/64G`) opcodes, 4 are recommended for extending the ISA. They are called `custom-0`, `custom-1`, `custom-2` and `custom-3`. You can read more about opcodes here: [Appendix A: RV32/64G Instruction Set Listings](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32-64g).
 
-    In the current state of TRaX++, the number of implemented custom instructions is yet to exceed the 'instruction capacity' of the `custom-0` `opcode`; and all the plumbing required to add this `opcode` has already been done. Thus, it makes most sense for us to use the `custom-0` `opcode` which has the bit-pattern `0001011` or `0x0b` in hexadecimal.
+    In the current state of TRaX++, the number of custom instructions implemented is yet to exceed the total number of instructions we can have under the `custom-0` opcode. Moreover, all the plumbing required to add this opcode has already been done for us. Thus, it makes most sense for us to use the `custom-0` opcode for our new instruction. `custom-0`'s bit-pattern is `0001011` or `0x0b` in hexadecimal.
    
     Thus, our instruction now looks like:
 
