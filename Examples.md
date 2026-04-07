@@ -105,15 +105,15 @@ To design an instruction means to define the following information for the instr
   * the hardware registers the operands will be using; and
   * the instruction's `opcode`.
 
-As you might guess, this process is not arbitrary. We must follow the RISC-V specification to structure this information into a bitwise layout. It is recommended to read [RISC-V Unprivilaged RV32 Integer Base Instruction Formats][https://docs.riscv.org/reference/isa/unpriv/rv32.html#rv32] before moving ahead.
+As you might guess, this process is not arbitrary. We must follow the RISC-V specification to structure this information into a bitwise layout. It is recommended to read [RISC-V Unprivilaged RV32 Integer Base Instruction Formats](https://docs.riscv.org/reference/isa/unpriv/rv32.html#rv32) before moving ahead.
 
-Once our instruction is designed, it becomes a new member of the TRaX++ custom ISA with its own unique bit-pattern. Our next job would then be to setup the TRaX++ thread processor unit such that whenever it encounters this bit-pattern, it thinks: "that bit pattern corresponds to engaging the sphere intersection unit".
+Once our instruction is designed, it becomes a new member of the TRaX++ custom ISA with its own unique bit-pattern.
 
 1. Let's first give our new instruction a mnemonic: `sphisect` (pronounced s-p-h-eye-sect or sfie-sect, whatever you like). Feel free to call it whatever you want!
 
 2. The bitwise layout of an instruction is specified by its encoding (a.k.a. instruction format or type). The `32-bit RISC-V Base Integer ISA` (`RV32I`) has 4 instruction formats: `R, I, S, U`. For the sake of simplicity, we will choose the `U` encoding.
 
-    You can read more about `RV32I` instruction formats here: [RV32I Base Integer Instruction Set][https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32].
+    You can read more about `RV32I` instruction formats here: [RV32I Base Integer Instruction Set](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32).
 
    The bitwise layout of a `U`-type instruction is:
    ```
