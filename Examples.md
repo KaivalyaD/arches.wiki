@@ -90,9 +90,7 @@
 
 Congratulations if you got this working! Your Gold implementation is now ready and you can proceed to put this onto some (simulated) hardware!
 
-## Part 2: Designing the Sphere Intersection Hardware Unit
-
-### Designing the Instruction
+## Part 2: Designing the Instruction
 
 In this step, we will create our own custom RISC-V instruction. We will build all the "plumbing" required to make the TRaX++ thread processors run our sphere intersection unit when they encounter this custom instruction.
 
