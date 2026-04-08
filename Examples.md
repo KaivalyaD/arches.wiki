@@ -133,9 +133,9 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     That gives us a layout for any `U`-type TRaX++ custom instruction:
     
     ```
-    +----------------------------+-------+------------------+-------------+
-    | ... `func_code[31:15]` ... | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
-    +----------------------------+-------+------------------+-------------+
+    +--------------------------+-------+------------------+-------------+
+    | ... func_code[31:15] ... | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
+    +--------------------------+-------+------------------+-------------+
     ```
     
     When the TRaX++ thread processor decodes an instruction to find the `custom-0` opcode with `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a class of TRaX++ hardware called Special Function Units (SFU).
