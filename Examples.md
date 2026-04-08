@@ -134,10 +134,10 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
 
     |  Mnemonic  | Function Code (`imm[15:12]`) |
     |    :---:   |     :---:     |
-    | `fchthrd`  |   0x0000      |
-    | `boxisect` |   0x0001      |
-    | `triisect` |   0x0002      |
-    | `traceray` |   0x0005      |
-    | `sample2d` |   0x0006      |
+    | `fchthrd`  |   0x00000      |
+    | `boxisect` |   0x00001      |
+    | `triisect` |   0x00002      |
+    | `traceray` |   0x00005      |
+    | `sample2d` |   0x00006      |
     
-    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x0003, 0x0004 } U [0x0007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode (provided we don't associate different meanings to higher order bits of `imm`).
+    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode (provided we don't associate different meanings to higher order bits of `imm`).
