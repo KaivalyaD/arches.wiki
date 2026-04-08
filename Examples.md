@@ -1,4 +1,4 @@
-# Adding a Custom Sphere Intersection Hardware Unit
+# Adding a Custom Special Function Unit to TRaX++
 
 ## Part 1: Software Implementation - the Gold
 
@@ -89,6 +89,7 @@ Just like how a function in a C-like programming language has arguments, our cus
 To design an instruction means to define the following information for the instruction:
   * the number of operands;
   * the data type of operands;
+  * the order in which to specify operands;
   * the hardware registers the operands will be using; and
   * the instruction's `opcode`.
 
@@ -127,16 +128,36 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
 
     However, since we are using a custom opcode, we are free to define a meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just as how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That's exactly what TRaX++ does.
     
-    When the thread processor of TRaX++ sees the `custom-0` opcode, it treats the top 17 bits `imm[31:15]` as a "Function Code" that associates the instruction with a specific hardware unit. It must be noted that since this is a custom instruction, you are free to limit the number bits that define a function code. Currently there just isn't any need to divide `imm` further.
+    The TRaX++ custom ISA splits `imm` into 2 regions. The first region is 3-bits wide and is called `funct3 = imm[14:12]`. The second region is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-type instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number `func_code` bits. Currently there just isn't any need to split `imm` further.
+    
+    That gives us a layout for any `U`-type TRaX++ custom instruction:
+    
+    ```
+    +----------------------------+-------+------------------+-------------+
+    | ... `func_code[31:15]` ... | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
+    +----------------------------+-------+------------------+-------------+
+    ```
+    
+    When the TRaX++ thread processor decodes an instruction to find the `custom-0` opcode with `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a class of TRaX++ hardware called Special Function Units (SFU).
     
     TRaX++ has implemented the following custom instructions:
 
-    |  Mnemonic  | Function Code (`imm[31:15]`) |
-    |    :---:   |     :---:     |
-    | `fchthrd`  |   0x00000      |
-    | `boxisect` |   0x00001      |
-    | `triisect` |   0x00002      |
-    | `traceray` |   0x00005      |
-    | `sample2d` |   0x00006      |
+    |  Mnemonic  | `func_code` | `funct3` | Encoding | Hardware Unit Association |
+    | :---:      | :---:       | :---:    | :---:    | :---:                     |
+    | `fchthrd`  | 0x00000     | 0x0      | `U`      | Thread Processor Unit     |
+    | `boxisect` | 0x00001     | 0x0      | `U`      | Box Intersection SFU      |
+    | `triisect` | 0x00002     | 0x0      | `U`      | Triangle Intersection SFU |
+    | `traceray` | Don't Care  | 0x5      | `I`      | Ray Traversal Unit        |
+    | `sample2d` | Don't Care  | 0x6      | `I`      | Texturing Unit            |
     
-    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode (provided we don't associate different meanings to higher order bits of `imm`).
+    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode, provided that we don't associate different meanings to higher order bits of `imm`. Let's choose the function code `0x00003` for `sphisect`.
+    
+    Our instruction layout now looks like:
+    
+    ```
+    +-------------------+-------+------------------+-------------+
+    | 0 0 0 ... 0 0 1 1 | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
+    +-------------------+-------+------------------+-------------+
+    ```
+    
+5. 
