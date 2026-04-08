@@ -154,7 +154,7 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     
     Note that when `funct3` $\neq$ `0x0`, the instruction is _not_ `U`-type anymore. Thus, the bit positions of `func_code` take on different meanings depending upon the instruction's encoding.
     
-    Since we have decided that `sphisect` will be a `U`-type instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. Let's choose the function code `0x00003`.
+    Since we have decided that `sphisect` will be a `U`-type instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
     Our instruction layout now looks like:
     
