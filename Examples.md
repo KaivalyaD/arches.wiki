@@ -132,7 +132,7 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     
     TRaX++ has implemented the following custom instructions:
 
-    |  Mnemonic  | Function Code (`imm[15:12]`) |
+    |  Mnemonic  | Function Code (`imm[31:15]`) |
     |    :---:   |     :---:     |
     | `fchthrd`  |   0x00000      |
     | `boxisect` |   0x00001      |
