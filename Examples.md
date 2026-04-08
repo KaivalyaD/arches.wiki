@@ -89,7 +89,6 @@ Just like how a function in a C-like programming language has arguments, our cus
 To design an instruction means to define the following information for the instruction:
   * the number of operands;
   * the data type of operands;
-  * the order in which to specify operands;
   * the hardware registers the operands will be using; and
   * the instruction's `opcode`.
 
