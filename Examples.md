@@ -138,19 +138,23 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     +--------------------------+-------+------------------+-------------+
     ```
     
-    When the TRaX++ thread processor decodes an instruction to find the `custom-0` opcode with `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a class of TRaX++ hardware called Special Function Units (SFU).
+    This layout also tells us how many `U`-type instructions we can have. With a quick calculation, it can be seen that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-type instruction, we can implement 131,072 different `U`-type TRaX++ custom instructions (provided we don't reduce the number of `func_code` bits in the future)!
     
-    TRaX++ has implemented the following custom instructions:
+5. When the TRaX++ thread processor decodes an instruction to find the `opcode = custom-0` and `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a TRaX++ hardware unit.
+    
+    TRaX++ has implemented the following custom instructions.
 
     |  Mnemonic  | `func_code` | `funct3` | Encoding | Hardware Unit Association |
     | :---:      | :---:       | :---:    | :---:    | :---:                     |
     | `fchthrd`  | 0x00000     | 0x0      | `U`      | Thread Processor Unit     |
     | `boxisect` | 0x00001     | 0x0      | `U`      | Box Intersection SFU      |
     | `triisect` | 0x00002     | 0x0      | `U`      | Triangle Intersection SFU |
-    | `traceray` | Don't Care  | 0x5      | `I`      | Ray Traversal Unit        |
-    | `sample2d` | Don't Care  | 0x6      | `I`      | Texturing Unit            |
+    | `traceray` | Irrelevant  | 0x5      | `I`      | Ray Traversal Unit        |
+    | `sample2d` | Irrelevant  | 0x6      | `I`      | Texturing Unit            |
     
-    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode, provided that we don't associate different meanings to higher order bits of `imm`. Let's choose the function code `0x00003` for `sphisect`.
+    Note that when `funct3` $\neq$ `0x0`, the instruction is _not_ `U`-type anymore. Thus, the bit positions of `func_code` take on different meanings depending upon the instruction's encoding.
+    
+    Since we have decided that `sphisect` will be a `U`-type instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `{ 0x00003, 0x00004 } U [0x00007, 0x1ffff]`. Let's choose the function code `0x00003`.
     
     Our instruction layout now looks like:
     
@@ -160,4 +164,4 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     +-------------------+-------+------------------+-------------+
     ```
     
-5. 
+6. 
