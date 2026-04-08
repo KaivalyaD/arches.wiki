@@ -1,13 +1,3 @@
-<!-- # 1. Getting Started -->
-
-<!-- # 2. Simulating a Custom Kernel -->
-
-<!-- # 3. Adding Custom Instructions -->
-
-<!-- # 4. Adding Custom Hardware using no Memory Operations -->
-
-<!-- # Adding Custom Hardware using Memory Operations -->
-
 # Adding a Custom Sphere Intersection Hardware Unit
 
 ## Part 1: Software Implementation - the Gold
@@ -34,7 +24,7 @@
     }
     ```
 
-2. Define an `intersect()` function for `Sphere`s inside `include/rtm/intersect.hpp`. This function shall describe the behaviour of our sphere intersection unit.
+2. Define an `intersect()` function for spheres inside `include/rtm/intersect.hpp`. This function shall describe the behaviour of our sphere intersection unit.
     ```cpp
     inline bool intersect(const rtm::Sphere& sphere, const rtm::Ray &ray, rtm::Hit& hit)
     {
@@ -124,7 +114,7 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
 
     Of all the `32/64-bit RISC-V General ISA` (`RV32/64G`) opcodes, 4 are recommended for extending the ISA. They are called `custom-0`, `custom-1`, `custom-2` and `custom-3`. You can read more about opcodes here: [Appendix A: RV32/64G Instruction Set Listings](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32-64g).
 
-    In the current state of TRaX++, the number of custom instructions implemented is yet to exceed the total number of instructions we can have under the `custom-0` opcode. Moreover, all the plumbing required to add this opcode has already been done for us. Thus, it makes most sense for us to use the `custom-0` opcode for our new instruction. `custom-0`'s bit-pattern is `0001011` or `0x0b` in hexadecimal.
+    In the current state of TRaX++, the number of custom instructions implemented is yet to exceed the maximum number of instructions we can have under the `custom-0` opcode (more on this coming up ahead). Moreover, all the plumbing required to add this opcode has already been done for us. Thus, it makes most sense for us to use the `custom-0` opcode for our new instruction. `custom-0`'s bit-pattern is `0001011` or `0x0b` in hexadecimal.
    
     Thus, our instruction now looks like:
 
@@ -134,4 +124,20 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     +--------------------+------------------+-------------+
    ```
    
-4. 
+4. Next, the most significant 20 bits of a `U`-type instruction hold what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to our thread processor immediately after the instruction is decoded. If our opcode was _not_ a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is encoded as a `U`-type instruction, and is designed to copy `imm[31:12]` to a strictly specified region of the destination register (`rd`).
+
+    However, since we are using a custom opcode, we are free to define a meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just as how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That's exactly what TRaX++ does.
+    
+    When the thread processor of TRaX++ sees the `custom-0` opcode, it treats the top 17 bits `imm[31:15]` as a "Function Code" that associates the instruction with a specific hardware unit. It must be noted that since this is a custom instruction, you are free to limit the number bits that define a function code. Currently there just isn't any need to divide `imm` further.
+    
+    TRaX++ has implemented the following custom instructions:
+
+    |  Mnemonic  | Function Code (`imm[15:12]`) |
+    |    :---:   |     :---:     |
+    | `fchthrd`  |   0x0000      |
+    | `boxisect` |   0x0001      |
+    | `triisect` |   0x0002      |
+    | `traceray` |   0x0005      |
+    | `sample2d` |   0x0006      |
+    
+    We can thus choose one function code for our `sphisect` instruction from the following set of available function codes: `{ 0x0003, 0x0004 } U [0x0007, 0x1ffff]`. That means there is still space for 131,065 more instructions under the `custom-0` opcode (provided we don't associate different meanings to higher order bits of `imm`).
