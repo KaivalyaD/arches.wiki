@@ -152,7 +152,7 @@ Once our instruction is designed, it becomes a new member of the TRaX++ custom I
     | `traceray` | Irrelevant  | 0x5      | `I`      | Ray Traversal Unit        |
     | `sample2d` | Irrelevant  | 0x6      | `I`      | Texturing Unit            |
     
-    Note that when `funct3` $\neq$ `0x0`, the instruction is *_not_* interpreted by TRaX++ as `U`-encoded, even if it was `U`-encoded according to the RISC-V standard in the kernel's ELF (binary) file. The reason for this discrepancy is that TRaX++ overlays its own ISA over the RISC-V ISA, such that the TRaX++ ISA is active only when the instruction has a custom opcode. Thus, the bit positions of `func_code` take on different meanings when the instruction's encoding is not `U`-type.
+    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** interpreted by TRaX++ as `U`-encoded, even if it was `U`-encoded according to the RISC-V standard in the kernel's ELF (binary) file. The reason for this discrepancy is that TRaX++ overlays its own ISA over the RISC-V ISA, such that the TRaX++ ISA is active only when the instruction has a custom opcode. Thus, the bit positions of `func_code` take on different meanings when the instruction's encoding is not `U`-type.
     
     Since we have decided that `sphisect` will be a `U`-encoded instruction in the TRaX++ ISA, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
