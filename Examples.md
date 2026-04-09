@@ -191,9 +191,9 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
     }
     ```
 
-    Now, we will be writing some inline assembly. However, as a disclaimer, it must be noted that this is **_not even remotely_** a guide that will help you write good inline assembly. There are tons of nuances literally everywhere at this level of system programming! If you are interested to know more about writing inline assembly, refer to [How to Use Inline Assembly Language in C Code](https://gcc.gnu.org/onlinedocs/gcc/Using-Assembly-Language-with-C.html).
+    We will now be writing some inline assembly. As a disclaimer, it must be noted that this is **_not even remotely_** a guide that will help you write good inline assembly. There are tons of nuances literally everywhere at this level of system programming! If you are interested to know more about writing inline assembly, refer to [How to Use Inline Assembly Language in C Code](https://gcc.gnu.org/onlinedocs/gcc/Using-Assembly-Language-with-C.html).
 
-    Let us first declare and initialize all our registers. We will use the `asm` keyword supported by GCC C/C++ compilers. `register` used to be a standard C++ _storage class_ that advised compilers to allocate a hardware register for the declared variable instead of a random virtual memory address. It was deprecated in C++17, under one exception: when used with `asm("x")`, the declared variable is guaranteed to be pinned to the hardware register `x`.
+    a. Let us first declare and initialize all our registers. We will use the `asm` keyword supported by GCC C/C++ compilers. `register` used to be a standard C++ _storage class_ that advised compilers to allocate a hardware register for the declared variable instead of a random virtual memory address. It was deprecated in C++17, under one exception: when used with `asm("x")`, the declared variable is guaranteed to be pinned to the hardware register `x`.
 
     :warning: Pinning a variable to a register does **_not_** mean that the value in the register will be untouched. It is critical to ensure that no further line of code overwrites `x` until it is no longer in use. Be aware that even if we don't overwrite `x` ourselves, but innocently call a function like `printf()` before using `x`, the compiler is free to use `x` as a scratchpad register while executing `printf()`, and odds are you will find yourself trying to debug a [Heisenbug](https://en.wikipedia.org/wiki/Heisenbug). It is therefore highly recommended to limit C++ code as far as possible in functions containing `asm` statements.
 
@@ -217,7 +217,7 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
         /* ... */
     ```
 
-    Now, let us embed our custom instruction using inline assembly.
+    b. Now, let us embed our custom instruction using `asm volatile()`.
     ```cpp
     // register declarations
     
