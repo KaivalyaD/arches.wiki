@@ -157,7 +157,9 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
     
     The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
     
-6. The last step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands. The `RV32I` specification states that each thread processor must have its own register file of 32 floating point registers `f0-f31`. Let's allocate registers to our operands as follows:
+6. The last step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands.
+
+    The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) of the `RV32I` specification states that each thread processor must have its own register file of 32 floating point registers `f0-f31`, each 32-bits wide. Let's allocate the following registers to our operands:
     ```c++
     f0  = Ray::o::x;
     f1  = Ray::o::y;
