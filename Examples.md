@@ -219,7 +219,7 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
 
     b. Now, let us embed our custom instruction using `asm volatile()`.
 
-     `.insn` lets the assembler know that the upcoming instruction is not a standard instruction. `u` is the instruction's encoding. `0x0b` is the bit-pattern of the `custom-0` opcode. `%0` directs the compiler to choose any of the available floating point registers as a destination register (the `rd`). `0x00018` is value stored into the 20 `imm` bits. In binary, 0x00018 is `0000 0000 0000 0001 1000`. It can be seen that in this bit-pattern, `funct3 = 0x0` and `func_code = 0x00003`.
+     `.insn` lets the assembler know that the upcoming instruction is not a standard instruction. `u` is the instruction's encoding. `0x0b` is the bit-pattern of the `custom-0` opcode. `%0` directs the compiler to choose any of the available floating point registers as a destination register (the `rd`). `0x00018` is the value stored in the 20 `imm` bits. In binary, `0x00018 = 0000 0000 0000 0001 1000`. It can be seen in this bit-pattern, that `funct3 = 0x0` and `func_code = 0x00003`.
 
      `: "=f"(t)` maps the variable `t` to the floating point (`f`) destination register chosen by the compiler.
      
