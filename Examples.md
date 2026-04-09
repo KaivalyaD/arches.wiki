@@ -1,11 +1,9 @@
 # Adding a Custom Special Function Unit to TRaX++
 
-## Part 1: Software Implementation - the Gold
+## Step 1: Software (Gold) Implementation
 
-1. Create a new file `include/rtm/sphere.hpp` and add to it a struct describing a sphere and a scene description with only spheres. A sample scene description can be just a list of spheres.
+1. Create a new file `include/rtm/sphere.hpp` and add to it a `struct Sphere`.
     ```cpp
-    /* guards, includes, ... */
-
     namespace rtm
     {
 
@@ -14,17 +12,11 @@
         vec3 center;
         float radius;
     };
-
-    struct SphereList
-    {
-        Sphere *spheres;
-        uint sphere_count;
-    };
-
+    
     }
     ```
 
-2. Define an `intersect()` function for spheres inside `include/rtm/intersect.hpp`. This function shall describe the behaviour of our sphere intersection unit.
+2. Define an `intersect()` function for spheres in file `include/rtm/intersect.hpp`. This function must describe the behavior of your sphere intersection unit.
     ```cpp
     inline bool intersect(const rtm::Sphere& sphere, const rtm::Ray &ray, rtm::Hit& hit)
     {
@@ -32,138 +24,153 @@
     }
     ```
   
-3. Define an `intersect_scene()` function that traverses through your scene description to detect a hit in file `src/trax-kernel/trax-kernel.cpp`.
+3. Define a function `sphisect()` in file `src/trax-kernel/custom-instr.hpp`. Currently this is just a stub, but we will soon modify it to issue a custom instruction using inline assembly that will target our sphere intersection unit.
     ```cpp
-    inline bool intersect_list(const rtm::SphereList& sphere_list, const rtm::Ray &ray, rtm::Hit &hit)
+    #include "stdafx.hpp"
+    
+    /* ... */
+    
+    inline bool sphisect(const rtm::Sphere& sphere, const rtm::Ray &ray, rtm::Hit &hit)
     {
-        /* ... */
+        return rtm::intersect(sphere, ray, hit);
     }
     ```
   
-4. Add an instance of your scene description inside `TRaXKernelArgs`.
+4. Instantiate one (or more) spheres inside `TRaXKernelArgs` in file `src/trax-kernel/include.hpp`.
     ```cpp
     struct TRaXKernelArgs
     {
         /* ... */
 
-        SphereList sphere_list;
-
-        /* ... */
+        Sphere sphere;
     }
     ```
 
-5. In the non-RISC-V TRaX kernel `main()`, initialize `sphere_list` with a few spheres
+5. In the `main()` function in file `src/trax-kernel/trax-kernel.cpp`, initialize the spheres:
     ```cpp
      /* ... */
      
-     Sphere spheres[3];
-     
-     /* initialize sphere radii and centers */
-     
-     args.sphere_list.spheres = spheres;
-     args.sphere_list.sphere_count = sizeof(spheres) / sizeof(Sphere);
+     args.sphere.radius = 1.0f;
+     args.sphere.center = rtm::vec3(0.0f, 0.0f, 0.0f);
      
      /* ... */
     ```
 
-6. In the non-RISC-V TRaX kernel `kernel()` function, use the `intersect_scene()` function to detect a hit, and shade with a color of your choice. For example, you can choose to use a hash generated using the `hit.id`.
+6. In the `kernel()` function in file `src/trax-kernel/trax-kernel.cpp`, use the `sphisect()` function to detect a hit and shade with a color of your choice.
    ```cpp
-   if( intersect_list(args.sphere_list, ray, hit) )
+   if( sphisect(args.sphere, ray, hit) )
    {
-       args.framebuffer[fb_index] = rtm::RNG::hash(hit.id + 1) | 0xff000000;  // RNG::hash(0) will be black, so add 1 to hit.id
+       args.framebuffer[fb_index] = encode_pixel( rtm::vec3(1.0f, 0.0f, 0.0f) );
    }
    else
    {
-       args.framebuffer[fb_index] = 0xff000000;
+       args.framebuffer[fb_index] = encode_pixel( rtm::vec3(0.0f, 0.0f, 0.0f) );
    }
    ```
+   
+7. Build the TRaX Kernel using `make` and run the `trax-kernel` binary. If the `out.png` image was generated and has a red sphere at the center, things are working as intended! It is recommended to add more spheres to `TRaXKernelArgs` and make sure that you are getting correct occlusions due to depth before moving ahead.
 
-Congratulations if you got this working! Your Gold implementation is now ready and you can proceed to put this onto some (simulated) hardware!
+Congratulations if you have this working! Your gold implementation is ready to be used as a reference for your hardware unit.
 
 ## Part 2: Designing the Instruction
 
-In this step, we will create our own custom RISC-V instruction. We will build all the "plumbing" required to make the TRaX++ thread processors run our sphere intersection unit when they encounter this custom instruction.
+In this step, we will design our own custom RISC-V instruction. We will build all the "plumbing" required to make the TRaX++ thread processors run our sphere intersection unit when they encounter this instruction.
 
-Just like how a function in a C-like programming language has arguments, our custom instruction will have operands. The hardware component that handles movement of operands is called a register.
+Just like how a function in a C-like programming language has arguments, our custom instruction will have operands. The hardware components that handle movement of operands are called registers.
 
 To design an instruction means to define the following information for the instruction:
   * the number of operands;
   * the data type of operands;
-  * the order in which to specify operands;
-  * the hardware registers the operands will be using; and
+  * the hardware registers the operands will use; and
   * the instruction's `opcode`.
 
-As you might guess, this process is not arbitrary. We must follow the RISC-V specification to structure this information into a bitwise layout. It is recommended to read [RISC-V Unprivilaged RV32 Integer Base Instruction Formats](https://docs.riscv.org/reference/isa/unpriv/rv32.html#rv32) before moving ahead.
+As you might guess, this process is not arbitrary. We must follow the RISC-V ISA specification to structure this information into a bitwise layout. We will be using the 32-bit RISC-V Base Integer ISA (`RV32I`). It is recommended that you read [RISC-V ISA Overview](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#_risc_v_isa_overview) and [RV32I Base Integer Instruction Set](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32) before moving ahead.
 
-Once our instruction is designed, it becomes a new member of the TRaX++ custom ISA with its own unique bit-pattern.
+Once our instruction is designed, it will become a new member of the TRaX++ ISA with its own unique bit-pattern.
 
-1. Let's first give our new instruction a mnemonic: `sphisect` (pronounced s-p-h-eye-sect or sfie-sect, whatever you like). Feel free to call it whatever you want!
+1. Let us first give our new instruction a mnemonic: `sphisect`. Feel free to pronounce it however you like, or even to change it!
 
-2. The bitwise layout of an instruction is specified by its encoding (a.k.a. instruction format or type). The `32-bit RISC-V Base Integer ISA` (`RV32I`) has 4 instruction formats: `R, I, S, U`. For the sake of simplicity, we will choose the `U` encoding.
+2. Each bit position of a RISC-V instruction derives its meaning from an Instruction Format (or Encoding). The `RV32I` ISA has 4 instruction encodings: `R`, `I`, `S`, and `U`. All of these have a fixed length of 32 bits. For simplicity, we will choose the `U`-encoding.
 
-    You can read more about `RV32I` instruction formats here: [RV32I Base Integer Instruction Set](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32).
-
-   The bitwise layout of a `U`-type instruction is:
+   The bitwise layout of a `U`-encoded RISC-V instruction is:
    ```
     +--------------------+------------------+---------------------+
     | ... imm[31:12] ... | ... rd[11:7] ... | ... opcode[6:0] ... |
     +--------------------+------------------+---------------------+
    ```
 
-3. The least significant 7 bits in the `U` instruction format are occupied by an `opcode`. Each opcode has a unique bit-pattern, which the instruction decoding hardware of a thread processor uses to decode the instruction's format and the specific operation the instruction was issued to perform. For readability, the RISC-V specification has assigned a name to every opcode.
+3. The least significant 7 bits of all `32/64-bit RISC-V General ISA` (`RV32/64G`) instructions are reserved for an `opcode`. Each opcode has a unique bit-pattern which a thread processor's decoder uses to decode the instruction. For readability, the RISC-V specification has assigned a name to every opcode.
 
-    Of all the `32/64-bit RISC-V General ISA` (`RV32/64G`) opcodes, 4 are recommended for extending the ISA. They are called `custom-0`, `custom-1`, `custom-2` and `custom-3`. You can read more about opcodes here: [Appendix A: RV32/64G Instruction Set Listings](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32-64g).
+    Of all the RISC-V opcodes, 4 are recommended for extending the standard ISA. The RISC-V specification calls them `custom-0`, `custom-1`, `custom-2` and `custom-3`. You can read more about RISC-V opcodes here: [Appendix A: RV32/64G Instruction Set Listings](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32-64g).
 
-    In the current state of TRaX++, the number of custom instructions implemented is yet to exceed the maximum number of instructions we can have under the `custom-0` opcode (more on this coming up ahead). Moreover, all the plumbing required to add this opcode has already been done for us. Thus, it makes most sense for us to use the `custom-0` opcode for our new instruction. `custom-0`'s bit-pattern is `0001011` or `0x0b` in hexadecimal.
+    In the current state of TRaX++, the number of implemented custom `U`-encoded instructions is yet to exceed the maximum number of `U`-encoded instructions possible under the `custom-0` opcode (more on this later). Moreover, all the plumbing required to support this opcode in Arches has already been done. Hence, it makes most sense for us to use the `custom-0` opcode for our new instruction. `custom-0`'s bit-pattern is `0001011` or `0x0b` in hexadecimal.
    
     Thus, our instruction now looks like:
-
     ```
     +--------------------+------------------+-------------+
     | ... imm[31:12] ... | ... rd[11:7] ... | 0 0 1 0 1 1 |
     +--------------------+------------------+-------------+
    ```
    
-4. Next, the most significant 20 bits of a `U`-type instruction hold what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to our thread processor immediately after the instruction is decoded. If our opcode was _not_ a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is encoded as a `U`-type instruction, and is designed to copy `imm[31:12]` to a strictly specified region of the destination register (`rd`).
+4. Next, the most significant 20 bits of a `U`-encoded instruction holds what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to a thread processor "immediately" after the instruction is decoded. If our opcode was **_not_** a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is a `U`-encoded instruction, and is designed to copy content of `imm` to a very specific region of the destination register (`rd`).
 
-    However, since we are using a custom opcode, we are free to define a meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just as how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That's exactly what TRaX++ does.
+    However, since we are using a custom opcode, we are free to define a our own meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just like how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That is exactly what TRaX++ does.
     
-    The TRaX++ custom ISA splits `imm` into 2 regions. The first region is 3-bits wide and is called `funct3 = imm[14:12]`. The second region is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-type instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number `func_code` bits. Currently there just isn't any need to split `imm` further.
+    The TRaX++ custom ISA splits `imm` into 2 regions. The first region is 3-bits wide and is called `funct3 = imm[14:12]`. The second region is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-encoded instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number `func_code` bits. Currently there just isn't any need to split `imm` further.
     
     That gives us a layout for any `U`-type TRaX++ custom instruction:
-    
     ```
     +--------------------------+-------+------------------+-------------+
     | ... func_code[31:15] ... | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
     +--------------------------+-------+------------------+-------------+
+                                _funct3_                                  = TRaX++ `U`-encoded instruction
+     ____________imm[31:12]_____________                  __opcode[6:0]__ = RISC-V `U`-encoded instruction
     ```
     
-    This layout also tells us how many `U`-type instructions we can have. With a quick calculation, it can be seen that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-type instruction, we can implement 131,072 different `U`-type TRaX++ custom instructions (provided we don't reduce the number of `func_code` bits in the future)!
+    This layout also tells us how many `U`-encoded instructions can be implemented for TRaX++. With a quick calculation, it can be found that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX++ (provided that we don't reduce the number of `func_code` bits in the future)!
     
-5. When the TRaX++ thread processor decodes an instruction to find the `opcode = custom-0` and `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a TRaX++ hardware unit.
+5. When the TRaX++ decoder decodes an instruction to find `opcode = custom-0` and `funct3 = 0x0`, it uses the `func_code` bits to associate the instruction with a TRaX++ hardware unit.
     
-    TRaX++ has implemented the following custom instructions.
+    TRaX++ has implemented the following custom instructions:
 
     |  Mnemonic  | `func_code` | `funct3` | Encoding | Hardware Unit Association |
     | :---:      | :---:       | :---:    | :---:    | :---:                     |
     | `fchthrd`  | 0x00000     | 0x0      | `U`      | Thread Processor Unit     |
     | `boxisect` | 0x00001     | 0x0      | `U`      | Box Intersection SFU      |
     | `triisect` | 0x00002     | 0x0      | `U`      | Triangle Intersection SFU |
-    | `traceray` | Irrelevant  | 0x5      | `I`      | Ray Traversal Unit        |
-    | `sample2d` | Irrelevant  | 0x6      | `I`      | Texturing Unit            |
+    | `traceray` | Not Defined | 0x5      | `I`      | Ray Traversal Unit        |
+    | `sample2d` | Not Defined | 0x6      | `I`      | Texturing Unit            |
     
-    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** interpreted by TRaX++ as `U`-encoded, even if it was `U`-encoded according to the RISC-V standard in the kernel's ELF (binary) file. The reason for this discrepancy is that TRaX++ overlays its own ISA over the RISC-V ISA, such that the TRaX++ ISA is active only when the instruction has a custom opcode. Thus, the bit positions of `func_code` take on different meanings when the instruction's encoding is not `U`-type.
+    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** interpreted by TRaX++ as `U`-encoded, even if it was `U`-encoded according to the RISC-V standard in the kernel's ELF (binary) file. The reason for this discrepancy is that TRaX++ overlays its own ISA over the RISC-V ISA, such that the TRaX++ ISA is active only when the instruction has a custom opcode. Thus, the bit positions reserved by `func_code` actually define a valid `func_code` only when the instruction is `U`-encoded.
     
-    Since we have decided that `sphisect` will be a `U`-encoded instruction in the TRaX++ ISA, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
+    Since we have decided that `sphisect` will be a `U`-encoded instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
     Our instruction layout thus becomes:
-    
     ```
     +-------------------+-------+------------------+-------------+
     | 0 0 0 ... 0 0 1 1 | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
     +-------------------+-------+------------------+-------------+
-    __func_code[31:15]__|_funct3_                                  = TRaX++ `U`-encoded instruction
-    _________imm[31:12]__________                  __opcode[6:0]__ = RISC-V `U`-encoded instruction
+     31                  14      11                  6         0
     ```
     
-6. 
+    The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
+    
+6. The last step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands. The `RV32I` specification states that each thread processor must have its own register file of 32 floating point registers `f0-f31`. Let's allocate registers to our operands as follows:
+    ```c++
+    f0  = Ray::o::x;
+    f1  = Ray::o::y;
+    f2  = Ray::o::z;
+    f3  = Ray::t_min;
+    f4  = Ray::d::x;
+    f5  = Ray::d::y;
+    f6  = Ray::d::z;
+    f7  = Ray::t_max;
+    f8  = Sphere::center.x;
+    f9  = Sphere::center.y;
+    f10 = Sphere::center.z;
+    f11 = Sphere::radius;
+    ```
+   Let us design `sphisect` to return the distance of the hit position from the ray origin (`t`) if a hit was found, or `rtm::Ray::t_max` if no hit was found. Thus, the output of `sphisect` will be a single floating point value. We will let the assembler allocate a destination register (`rd`) for us.
+    ```c++
+    float t = <rd>;  // rd can be any of f0-f31
+    ```
