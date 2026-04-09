@@ -133,15 +133,17 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
     
     TRaX++ has implemented the following custom instructions:
 
-    |  Mnemonic  | `func_code` | `funct3` | Encoding | Hardware Unit Association |
-    | :---:      | :---:       | :---:    | :---:    | :---:                     |
-    | `fchthrd`  | 0x00000     | 0x0      | `U`      | Thread Processor Unit     |
-    | `boxisect` | 0x00001     | 0x0      | `U`      | Box Intersection SFU      |
-    | `triisect` | 0x00002     | 0x0      | `U`      | Triangle Intersection SFU |
-    | `traceray` | Not Defined | 0x5      | `I`      | Ray Traversal Unit        |
-    | `sample2d` | Not Defined | 0x6      | `I`      | Texturing Unit            |
+    |  Mnemonic  | `func_code` | `funct3` | TRaX++ ISA Encoding | TRaX++ Hardware Unit      |
+    | :---:      | :---:       | :---:    | :---:               | :---:                     |
+    | `fchthrd`  | 0x00000     | 0x0      | `U`                 | Thread Processor Unit     |
+    | `boxisect` | 0x00001     | 0x0      | `U`                 | Box Intersection SFU      |
+    | `triisect` | 0x00002     | 0x0      | `U`                 | Triangle Intersection SFU |
+    | `traceray` | Not Defined | 0x5      | `I`                 | Ray Traversal Unit        |
+    | `sample2d` | Not Defined | 0x6      | `I`                 | Texturing Unit            |
     
-    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** interpreted by TRaX++ as `U`-encoded, even if it was `U`-encoded according to the RISC-V standard in the kernel's ELF (binary) file. The reason for this discrepancy is that TRaX++ overlays its own ISA over the RISC-V ISA, such that the TRaX++ ISA is active only when the instruction has a custom opcode. Thus, the bit positions reserved by `func_code` actually define a valid `func_code` only when the instruction is `U`-encoded.
+    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** `U`-encoded according to the TRaX++ ISA (even if it was `U`-encoded according to the RISC-V ISA). This disparity arises from an implementation detail.
+
+    Different encodings assign different meanings to the same bit positions in an instruction. `I`-encoded instructions treat `funct3` bits as an extension to `opcode`, while the `imm` field overlaps this region in `U`-encoded instructions. When designing a RISC-V ISA extension, the primary means used by the decoder to distinguish between encodings does not work anymore, as instructions with different encodings may have the same custom opcode (like `custom-0`). How is the hardware then supposed to distinguish, for instance, `I` from `U`? That responsibility is handed off to the hardware designers. TRaX++ designers decided that when `funct3 = 0x0`, the hardware will decode the instruction as `U`.
     
     Since we have decided that `sphisect` will be a `U`-encoded instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
