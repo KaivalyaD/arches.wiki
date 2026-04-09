@@ -223,7 +223,7 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
 
      `: "=f"(t)` maps the variable `t` to the write-only (`=`) floating point (`f`) destination register (`rd`) chosen by the compiler.
      
-     `: "f"(f0), ..., "f(f11)"` tells the compiler that an instruction depends on all the above registers. This prevents the compiler from optimizing away the code that initializes the registers.
+     `: "f"(f0), ..., "f(f11)"` tells the compiler that an instruction depends on `f0-f11`, preventing it from optimizing away the code that initializes these registers.
      ```cpp
      // register declarations
      
