@@ -157,7 +157,7 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
     
     The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
     
-6. The last step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands.
+6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands.
 
     The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) states that each thread processor must have its own register file of 32 floating point registers `f0-f31`, each 32-bits wide. Let's allocate the following registers to our operands:
     ```
@@ -175,6 +175,40 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
     f11 = Sphere::radius;
     ```
    Let us design `sphisect` to return the distance of the hit position from the ray origin (`t`) if a hit was found, or `rtm::Ray::t_max` if no hit was found. Thus, the output of `sphisect` will be a single floating point value. We will let the assembler allocate a destination register (`rd`) for us.
-    ```c++
+    ```
     float t = <rd>;  // rd can be any of f0-f31
+    ```
+
+7. Finally, let us write some code that implements this design! In the `sphisect()` function in file `/src/trax-kernel/custom-instr.hpp`, add a macro under which we can write code that is only visible to the RISC-V C++ compiler.
+    ```cpp
+    inline bool sphisect(const rtm::Sphere& sphere, const rtm::Ray &ray, rtm::Hit &hit)
+    {
+    #ifdef __riscv
+        /* this part is only visible to the RISC-V compiler */
+    #else
+        return rtm::intersect(sphere, ray, hit);
+    #endif
+    }
+    ```
+
+    Now, we will be writing some inline assembly. However, as a disclaimer, it must be noted that this is **_not even remotely_** a guide that will help you write good inline assembly. There are tons of nuances literally everywhere at this level of system programming! If you are interested to know more about writing inline assembly, refer to [How to Use Inline Assembly Language in C Code](https://gcc.gnu.org/onlinedocs/gcc/Using-Assembly-Language-with-C.html).
+
+    Let us first declare and initialize all our registers. We will use the `asm` keyword (supported by GCC C/C++ compilers) to embed assembly code from our C++ program. `register` used to be a standard C++ _storage class_ that advised compilers to allocate a hardware register for the declared variable instead of a random virtual memory address (it was deprecated in C++17). However, when used with `asm("x")`, we are guaranteed to pin the declared variable to the hardware register `x`. The `float f0` part is the usual C++ syntax to declare an identifier for a floating point variable.
+    ```cpp
+    #ifdef __riscv
+        register float f0  asm("f0")  = ray.o.x;
+        register float f1  asm("f1")  = ray.o.y;
+        register float f2  asm("f2")  = ray.o.z;
+        register float f3  asm("f3")  = ray.t_min;
+        register float f4  asm("f4")  = ray.d.x;
+        register float f5  asm("f5")  = ray.d.y;
+        register float f6  asm("f6")  = ray.d.z;
+        register float f7  asm("f7")  = ray.t_max;
+        register float f8  asm("f8")  = sphere.center.x;
+        register float f9  asm("f9")  = sphere.center.y;
+        register float f10 asm("f10") = sphere.center.z;
+        register float f11 asm("f11") = sphere.radius;
+
+    #else
+        /* ... */
     ```
