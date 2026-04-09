@@ -219,11 +219,16 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
 
     Now, let us embed our custom instruction using inline assembly.
     ```cpp
+    // register declarations
+    
     float t;
     asm volatile (
-        ".insn u 0x0b, %0, 0x00018\n\t
+        ".insn u 0x0b, %0, 0x00018\n\t"
         : "=f"(t)
         : "f"(f0), "f"(f1), "f"(f2), "f"(f3), "f"(f4), "f"(f5),
           "f"(f6), "f"(f7), "f"(f8), "f"(f9), "f"(f10), "f"(f11)
     );
+
+    hit.t = t;
+    return hit.t < ray.t_max;
     ```
