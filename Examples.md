@@ -255,7 +255,7 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
      101c8:	0047a487    flw	fs1,4(a5)
      101cc:	0087a507    flw	fa0,8(a5)
      101d0:	00c7a587    flw fa1,12(a5)
-     101d4:	00018e0b    .insn 4, 0x00018e0b  # our custom instruction! (yours should be 0x00018<XX>b)
+     101d4:	00018e0b  .insn 4, 0x00018e0b  # That's sphisect! (yours should be 0x00018<XX>b)
      # ...
     ```
     Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing it's job just right!
