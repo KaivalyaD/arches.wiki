@@ -74,9 +74,9 @@ Congratulations if you have this working! Your gold implementation is ready to b
 
 ## Part 2: Designing the Instruction
 
-In this step, we will design our own custom RISC-V instruction. We will build all the "plumbing" required to make the TRaX++ thread processors run our sphere intersection unit when they encounter this instruction.
+In this step, we will design our own custom RISC-V instruction. This instruction will have its own unique bit-pattern, and will be a new member of the TRaX++ ISA.
 
-Just like how a function in a C-like programming language has arguments, our custom instruction will have operands. The hardware components that handle movement of operands are called registers.
+Just like a function in a C-like programming language has arguments, an instruction in an ISA will has operands. The hardware components that store and operands are called registers.
 
 To design an instruction means to define the following information for the instruction:
   * the number of operands;
@@ -85,8 +85,6 @@ To design an instruction means to define the following information for the instr
   * the instruction's `opcode`.
 
 As you might guess, this process is not arbitrary. We must follow the RISC-V ISA specification to structure this information into a bitwise layout. We will be using the 32-bit RISC-V Base Integer ISA (`RV32I`). It is recommended that you read [RISC-V ISA Overview](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#_risc_v_isa_overview) and [RV32I Base Integer Instruction Set](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#rv32) before moving ahead.
-
-Once our instruction is designed, it will become a new member of the TRaX++ ISA with its own unique bit-pattern.
 
 1. Let us first give our new instruction a mnemonic: `sphisect`. Feel free to pronounce it however you like, or even to change it!
 
@@ -259,3 +257,64 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
      # ...
     ```
     Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing it's job just right! Congratulations if your instruction has made it into your kernel!
+    
+## Step 3: Hardware Implementation
+
+In this step, we will build all the plumbing required to make the TRaX++ thread processors run our sphere intersection unit when they encounter our custom `sphisect` instruction.
+
+When we say "Hardware" implementation, we don't actually mean making physical hardware. We just want to describe the new hardware _functionally_, albeit at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
+
+   * The instruction that invokes it;
+   * The function it performs;
+   * The registers it accesses;
+   * The memory addresses it reads or writes; and
+   * The number of cycles it takes to complete.
+   
+The closer this information is to actual hardware, the more accurate your Arches simulation will be. More on this later.
+
+1. Let us begin implementing our hardware by having `sphisect` invoke our sphere intersection hardware unit. You will find an array `InstructionInfo isa_custom0_000_imm[]` in file `src/arches-v2/main.cpp`. `custom0` is our instruction's opcode and `000` is the `func_code`. This array contains all the `U`-encoded TRaX++ custom instructions! Add our `sphisect` instruction to this array as follows:
+    ```cpp
+    const static InstructionInfo isa_custom0_000_imm[8] =
+    {
+        /* ... */
+        InstructionInfo(0x3, "sphisect", InstrType::CUSTOM4, Encoding::U, RegFile::FLOAT, EXEC_DECL
+        {
+            // reach here when the thread processor sees an sphisect
+        }),
+    };
+    ```
+    `InstructionInfo` is a core Arches data structure that provides all information about your custom ISA to Arches. `EXEC_DECL` declares the function which will be called when the instruction decoded by a thread processor matches that described by `InstructionInfo`.
+    
+2. However, just declaring the new instruction is not enough. We must register this instruction into the Arches ISA database. In the same file, in function `run_sim_trax()`, add this line just after the kernel ELF is loaded.
+   ```cpp
+   ISA::RISCV::InstructionTypeNameDatabase::get_instance()[ISA::RISCV::InstrType::CUSTOM4] = "SPHISECT";
+   ```
+   Now the TRaX++ thread processor decoders do actually recognise an instruction called `sphisect`, and will call the function declared by `EXEC_DECL`.
+   
+3. Now let's make our hardware functionally accurate. It must first correctly extract values from registers `f0-f11`, and then call the same `rtm::intersect()` function we defined in `include/rtm/intersect.hpp` earlier while implementing our gold reference.
+    ```cpp
+    InstructionInfo(0x3, "sphisect", InstrType::CUSTOM4, Encoding::U, RegFile::FLOAT, EXEC_DECL
+    {
+		Register32 *fr = unit->float_regs->registers;
+
+		rtm::Ray ray;
+		ray.o.x   = fr[0].f32;
+		/* ... */
+		ray.t_max = fr[7].f32;
+
+		rtm::Sphere sphere;
+		sphere.center.x = fr[8].f32;
+		/* ... */
+		sphere.radius   = fr[11].f32;
+
+		rtm::Hit hit;
+		if( rtm::intersect(sphere, ray, hit) )
+		{
+			unit->float_regs->registers[instr.rd].f32 = hit.t;
+		}
+		else
+		{
+			unit->float_regs->registers[instr.rd].f32 = ray.t_max;
+		}
+    }),
+    ```
