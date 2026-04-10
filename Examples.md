@@ -238,3 +238,24 @@ Once our instruction is designed, it will become a new member of the TRaX++ ISA 
      hit.t = t;
      return hit.t < ray.t_max;
      ```
+
+    Nice! Now the `sphisect()` function will embed the new `sphisect` TRaX++ custom instruction when you compile the kernel next time with your RISC-V GCC C++ compiler! You won't be able to see the `sphisect` mnemonic in your kernel's object dump like other standard instructions. Expect to see something like this in your dump:
+
+    ```asm
+     # ...
+     10184:	0007a007          	flw	ft0,0(a5)  # initializing our registers
+     10188:	0047a087          	flw	ft1,4(a5)
+     1018c:	0087a107          	flw	ft2,8(a5)
+     10190:	00c7a187          	flw	ft3,12(a5)
+     10194:	0107a207          	flw	ft4,16(a5)
+     10198:	0147a287          	flw	ft5,20(a5)
+     1019c:	0187a307          	flw	ft6,24(a5)
+     101a0:	01c7a387          	flw	ft7,28(a5)
+     101c4:	0007a407          	flw	fs0,0(a5)
+     101c8:	0047a487          	flw	fs1,4(a5)
+     101cc:	0087a507          	flw	fa0,8(a5)
+     101d0:	00c7a587          	flw	fa1,12(a5)
+     101d4:	00018e0b          	.insn	4, 0x00018e0b  # our custom instruction! (yours should be 0x00018<XX>b)
+     # ...
+    ```
+    Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing it's job just right!
