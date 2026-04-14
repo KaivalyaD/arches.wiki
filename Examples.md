@@ -36,7 +36,7 @@ In general, whenever adding new Arches Modules, it is highly recommended to buil
     }
     ```
   
-3. Define a function `sphisect()` in file `src/trax-kernel/custom-instr.hpp`. Currently this is just a stub, but we will soon modify it to issue a custom instruction using inline assembly that will target our sphere intersection unit.
+3. Define a function `sphisect()` in file `src/trax-kernel/custom-instr.hpp`. Currently, this is just a stub. We will modify it in Step 3 to issue a custom instruction using inline assembly that will be executed on our sphere intersection unit.
     ```cpp
     #include "stdafx.hpp"
     
@@ -88,8 +88,6 @@ Congratulations if you have this working! Your gold implementation is ready to b
 
 In this step, we will design our own custom RISC-V instruction. This instruction will have its own unique bit-pattern, and will be a new member of the TRaX++ ISA.
 
-Just like a function in a C-like programming language has arguments, an instruction in an ISA will has operands. The hardware components that store and operands are called registers.
-
 To design an instruction means to define the following information for the instruction:
   * the number of operands;
   * the data type of operands;
@@ -122,11 +120,11 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     +--------------------+------------------+-------------+
    ```
    
-4. Next, the most significant 20 bits of a `U`-encoded instruction holds what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to a thread processor "immediately" after the instruction is decoded. If our opcode was **_not_** a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is a `U`-encoded instruction, and is designed to copy content of `imm` to a very specific region of the destination register (`rd`).
+4. Next, the most significant 20 bits of a `U`-encoded instruction hold what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to a thread processor "immediately" after the instruction is decoded. If our opcode was **_not_** a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is a `U`-encoded instruction, and is designed to copy the content of `imm` to a very specific region of the destination register (`rd`).
 
-    However, since we are using a custom opcode, we are free to define a our own meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just like how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That is exactly what TRaX++ does.
+    However, since we are using a custom opcode, we are free to define our own meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just like how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That is exactly what TRaX++ does.
     
-    The TRaX++ custom ISA splits `imm` into 2 regions. The first region is 3-bits wide and is called `funct3 = imm[14:12]`. The second region is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-encoded instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number `func_code` bits. Currently there just isn't any need to split `imm` further.
+    The TRaX++ custom ISA splits `imm` into 2 fields. The first field is 3 bits wide and is called `funct3 = imm[14:12]`. The second field is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-encoded instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number of `func_code` bits. Currently, there just isn't any need to split `imm` further.
     
     That gives us a layout for any `U`-type TRaX++ custom instruction:
     ```
@@ -167,9 +165,9 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
     
-6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating point operands.
+6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating-point operands.
 
-    The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) states that each thread processor must have its own register file of 32 floating point registers `f0-f31`, each 32-bits wide. Let's allocate the following registers to our operands:
+    The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) states that each thread processor must have its own register file of 32 floating-point registers `f0-f31`, each 32 bits wide. Let's allocate the following registers to our operands:
     ```
     f0  = Ray::o::x;
     f1  = Ray::o::y;
@@ -201,13 +199,13 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     }
     ```
 
-    We will now be writing some inline assembly. As a disclaimer, it must be noted that this is **_not even remotely_** a guide that will help you write good inline assembly. There are tons of nuances literally everywhere at this level of system programming! If you are interested to know more about writing inline assembly, refer to [How to Use Inline Assembly Language in C Code](https://gcc.gnu.org/onlinedocs/gcc/Using-Assembly-Language-with-C.html).
+    We will now be writing some inline assembly. As a disclaimer, it must be noted that this is **_not even remotely_** a guide that will help you write good inline assembly. There are loads of nuances everywhere at this level of system programming! If you are interested in knowing more about writing inline assembly, refer to [How to Use Inline Assembly Language in C Code](https://gcc.gnu.org/onlinedocs/gcc/Using-Assembly-Language-with-C.html).
 
     a. Let us first declare and initialize all our registers. We will use the `asm` keyword supported by GCC C/C++ compilers. `register` used to be a standard C++ _storage class_ that advised compilers to allocate a hardware register for the declared variable instead of a random virtual memory address. It was deprecated in C++17, under one exception: when used with `asm("x")`, the declared variable is guaranteed to be pinned to the hardware register `x`.
 
     :warning: Pinning a variable to a register does **_not_** mean that the value in the register will be untouched. It is critical to ensure that no further line of code overwrites `x` until it is no longer in use. Be aware that even if we don't overwrite `x` ourselves, but innocently call a function like `printf()` before using `x`, the compiler is free to use `x` as a scratchpad register while executing `printf()`, and odds are you will find yourself trying to debug a [Heisenbug](https://en.wikipedia.org/wiki/Heisenbug). It is therefore highly recommended to limit C++ code as far as possible in functions containing `asm` statements.
 
-    The `float f0` part is the usual C++ syntax to declare an identifier for a floating point variable.
+    The `float f0` part is the usual C++ syntax to declare an identifier for a floating-point variable.
     ```cpp
     #ifdef __riscv
         register float f0  asm("f0")  = ray.o.x;
@@ -229,7 +227,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
 
     b. Now, let us embed our custom instruction using `asm volatile()`.
 
-     `.insn` lets the assembler know that the upcoming instruction is not a standard instruction. `u` is the instruction's encoding. `0x0b` is the bit-pattern of the `custom-0` opcode. `%0` directs the compiler to choose any of the available floating point registers as a destination register (the `rd`). `0x00018` is the value stored in the 20 `imm` bits. In binary, `0x00018 = 0000 0000 0000 0001 1000`. It can be seen in this bit-pattern, that `funct3 = 0x0` and `func_code = 0x00003`.
+     `.insn` lets the assembler know that the upcoming instruction is not a standard instruction. `u` is the instruction's encoding. `0x0b` is the bit-pattern of the `custom-0` opcode. `%0` directs the compiler to choose any of the available floating point registers as a destination register (the `rd`). `0x00018` is the value stored in the 20 `imm` bits. In binary, `0x00018 = 0000 0000 0000 0001 1000`. It can be seen in this pattern that `funct3 = 0x0` and `func_code = 0x00003`.
 
      `: "=f"(t)` maps the variable `t` to the write-only (`=`) floating point (`f`) destination register (`rd`) chosen by the compiler.
      
@@ -268,13 +266,13 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
      101d4:	00018e0b  .insn 4, 0x00018e0b  # that is sphisect! (should be of the form 0x00018<XX>b)
      # ...
     ```
-    Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing it's job just right! Congratulations if your instruction has made it into your kernel!
+    Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing its job just right! Congratulations if your instruction has made it into your kernel!
     
 ## Step 3: Hardware (Cycle-Level) Implementation
 
 In this step, we will build all the plumbing required to make the TRaX++ thread processors run our sphere intersection unit when they encounter our custom `sphisect` instruction.
 
-When we say Hardware implementation, we don't actually mean making physical hardware. We just want to describe the new hardware _functionally_, albeit at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
+When we say "Hardware Implementation", we don't actually mean making physical hardware. We just intend to describe the new hardware at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
 
    * The instruction that invokes it;
    * The function it performs;
@@ -291,19 +289,19 @@ The closer this information is to actual hardware, the more accurate your Arches
         /* ... */
         InstructionInfo(0x3, "sphisect", InstrType::CUSTOM4, Encoding::U, RegFile::FLOAT, EXEC_DECL
         {
-            // reach here when the thread processor sees an sphisect
+            // reach here when the thread processor sees a sphisect
         }),
     };
     ```
     `InstructionInfo` is a core Arches data structure that provides all information about your custom ISA to Arches. `EXEC_DECL` declares the function which will be called when the instruction decoded by a thread processor matches that described by `InstructionInfo`.
     
-2. However, just declaring the new instruction is not enough. We must register this instruction into the Arches ISA database. In the same file, in function `run_sim_trax()`, add this line just after the kernel ELF is loaded.
+2. However, just declaring the new instruction is not enough. We must register this instruction to the Arches ISA database. In the same file, in the function `run_sim_trax()`, add this line just after the kernel ELF is loaded.
    ```cpp
    ISA::RISCV::InstructionTypeNameDatabase::get_instance()[ISA::RISCV::InstrType::CUSTOM4] = "SPHISECT";
    ```
    Now the TRaX++ thread processor decoders do actually recognise an instruction called `sphisect`, and will call the function declared by `EXEC_DECL`.
    
-3. Now let's make our hardware functionally accurate. It must first correctly extract values from registers `f0-f11`, and then call the same `rtm::intersect()` function we defined in `include/rtm/intersect.hpp` earlier while implementing our gold reference.
+3. Now let's make our hardware functionally accurate. It must first correctly extract values from registers `f0-f11` and then call the same `rtm::intersect()` function we defined in `include/rtm/intersect.hpp` earlier while implementing our gold reference.
     ```cpp
     InstructionInfo(0x3, "sphisect", InstrType::CUSTOM4, Encoding::U, RegFile::FLOAT, EXEC_DECL
     {
