@@ -3,12 +3,16 @@
 This example shows how to design a TRaX++ Special Function Unit (SFU) to accelerate ray-sphere intersections, implement it as an Arches Module, and gain insight into its impact on the rest of the architecture.
 
 Here is a stepwise breakdown of the workflow we will be using:
-   1. [Creating a functionally accurate implementation of our unit that we will use as our reference.](https://github.com/KaivalyaD/arches/wiki/Examples#step-1-software-gold-implementation)
+   1. [Creating a functionally accurate implementation of our unit that we will use as our reference.](https://github.com/KaivalyaD/arches/wiki/Examples#step-1-functionally-accurate-implementation)
    2. [Designing and implementing a custom RISC-V assembly instruction.](https://github.com/KaivalyaD/arches/wiki/Examples#part-2-designing-the-instruction)
-   3. [Creating a new Arches Module modeling our SFU and setting it up to execute the above instruction.](https://github.com/KaivalyaD/arches/wiki/Examples#step-3-hardware-implementation)
+   3. [Creating a new Arches Module modeling our cycle-accurate SFU and setting it up to execute the above instruction.](https://github.com/KaivalyaD/arches/wiki/Examples#step-3-cycle-accurate-implementation)
    4. [Extracting data about the SFU that affects the rest of the architecture, and vice versa.](https://github.com/KaivalyaD/arches/wiki/Examples#todo)
 
-## Step 1: Software (Gold) Implementation
+## Step 1: Software (Functionally Correct) Implementation
+
+In this step, we will implement a functionally correct sphere intersection algorithm using C++ as usual. The SFU implementation, as we will see in Step 3, will use the work in this step to do the functionally correct part.
+
+In general, whenever adding new Arches Modules, it is highly recommended to build a known functionally correct implementation of your hardware unit before starting work on the module itself. Trust us, doing this step first will save you hours of debugging time.
 
 1. Create a new file `include/rtm/sphere.hpp` and add to it a `struct Sphere`.
     ```cpp
@@ -266,11 +270,11 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     ```
     Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing it's job just right! Congratulations if your instruction has made it into your kernel!
     
-## Step 3: Hardware Implementation
+## Step 3: Hardware (Cycle-Level) Implementation
 
 In this step, we will build all the plumbing required to make the TRaX++ thread processors run our sphere intersection unit when they encounter our custom `sphisect` instruction.
 
-When we say "Hardware" implementation, we don't actually mean making physical hardware. We just want to describe the new hardware _functionally_, albeit at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
+When we say Hardware implementation, we don't actually mean making physical hardware. We just want to describe the new hardware _functionally_, albeit at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
 
    * The instruction that invokes it;
    * The function it performs;
