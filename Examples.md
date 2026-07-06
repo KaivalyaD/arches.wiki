@@ -114,9 +114,9 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
    
     Thus, our instruction now looks like:
     ```
-    +--------------------+------------------+-------------+
-    | ... imm[31:12] ... | ... rd[11:7] ... | 0 0 1 0 1 1 |
-    +--------------------+------------------+-------------+
+    +--------------------+------------------+---------------+
+    | ... imm[31:12] ... | ... rd[11:7] ... | 0 0 0 1 0 1 1 |
+    +--------------------+------------------+---------------+
    ```
    
 4. Next, the most significant 20 bits of a `U`-encoded instruction hold what's called an "immediate" value. The word "immediate" is used in the sense that this value becomes available to a thread processor "immediately" after the instruction is decoded. If our opcode was **_not_** a custom opcode, the meaning of content in `imm` would have been strictly regulated by the RISC-V standard. For example, the `lui` instruction is a standard RV32I instruction, is a `U`-encoded instruction, and is designed to copy the content of `imm` to a very specific region of the destination register (`rd`).
@@ -127,11 +127,11 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     That gives us a layout for any `U`-type TRaX++ custom instruction:
     ```
-    +--------------------------+-------+------------------+-------------+
-    | ... func_code[31:15] ... | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
-    +--------------------------+-------+------------------+-------------+
-                                _funct3_                                  = TRaX++ `U`-encoded instruction
-     ____________imm[31:12]_____________                  __opcode[6:0]__ = RISC-V `U`-encoded instruction
+    +--------------------------+-------+------------------+---------------+
+    | ... func_code[31:15] ... | 0 0 0 | ... rd[11:7] ... | 0 0 0 1 0 1 1 |
+    +--------------------------+-------+------------------+---------------+
+                                _funct3_                                    = TRaX++ `U`-encoded instruction
+     ____________imm[31:12]_____________                   __opcode[6:0]___ = RISC-V `U`-encoded instruction
     ```
     
     This layout also tells us how many `U`-encoded instructions can be implemented for TRaX++. With a quick calculation, it can be found that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX++ (provided that we don't reduce the number of `func_code` bits in the future)!
@@ -156,10 +156,10 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     Our instruction layout thus becomes:
     ```
-    +-------------------+-------+------------------+-------------+
-    | 0 0 0 ... 0 0 1 1 | 0 0 0 | ... rd[11:7] ... | 0 0 1 0 1 1 |
-    +-------------------+-------+------------------+-------------+
-     31                  14      11                  6         0
+    +-------------------+-------+------------------+---------------+
+    | 0 0 0 ... 0 0 1 1 | 0 0 0 | ... rd[11:7] ... | 0 0 0 1 0 1 1 |
+    +-------------------+-------+------------------+---------------+
+     31                  14      11                  6           0
     ```
     
     The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
