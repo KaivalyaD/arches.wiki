@@ -227,7 +227,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
 
      `: "=f"(t)` maps the variable `t` to the write-only (`=`) floating point (`f`) destination register (`rd`) chosen by the compiler. This may be thought of as having the same effect as:
       ```c++
-      float t = GetRegisterValue(rd);  // where rd is one of f0-f31 chosen by the compiler
+      float t = rd;  // where rd is one of f0-f31 chosen by the compiler
       ```
      
      `: "f"(f0), ..., "f(f11)"` asserts that an instruction depends on `f0-f11`, preventing the compiler from optimizing away the code that initializes these registers.
