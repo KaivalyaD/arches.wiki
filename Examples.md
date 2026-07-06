@@ -1,6 +1,6 @@
 # Adding a Custom Special Function Unit to TRaX++
 
-This example shows how to design a TRaX++ Special Function Unit (SFU) to accelerate ray-sphere intersections, implement it as an Arches Module.
+This example shows how to design a TRaX++ Special Function Unit (SFU) to accelerate ray-sphere intersections and implement it as an Arches Module.
 
 Here is a stepwise breakdown of the workflow we will be using:
    1. [Creating a functionally accurate implementation of our unit that we will use as our reference.](https://github.com/KaivalyaD/arches/wiki/Examples#step-1-software-functionally-correct-implementation)
