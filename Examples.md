@@ -9,7 +9,7 @@ Here is a stepwise breakdown of the workflow we will be using:
 
 ## Step 1: Software (Functionally Correct) Implementation
 
-In this step, we will implement a functionally correct sphere intersection algorithm using C++ as usual. The SFU implementation, as we will see in Step 3, will use the work in this step to do the functionally correct part.
+In this step, we will implement a functionally correct sphere intersection algorithm. The hardware implementation, as we shall see in Step 3, will use the work done in this step.
 
 In general, whenever adding new Arches Modules, it is highly recommended to build a known functionally correct implementation of your hardware unit before starting work on the module itself. Trust us, doing this step first will save you hours of debugging time.
 
