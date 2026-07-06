@@ -85,9 +85,9 @@ Congratulations if you have this working! Your gold implementation is ready to b
 
 ## Part 2: Designing the Instruction
 
-In this step, we will design our own custom RISC-V instruction. This instruction will have its own unique bit-pattern, and will be a new member of the TRaX++ ISA.
+In this step, we will design a new TRaX++ custom RISC-V instruction that will be invoking our ray-sphere intersection module.
 
-To design an instruction means to define the following information for the instruction:
+To design an instruction means deciding the following information:
   * the number of operands;
   * the data type of operands;
   * the hardware registers the operands will use; and
