@@ -131,7 +131,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     | ... func_code[31:15] ... | 0 0 0 | ... rd[11:7] ... | 0 0 0 1 0 1 1 |
     +--------------------------+-------+------------------+---------------+
                                 _funct3_                                    = TRaX++ `U`-encoded instruction
-     ____________imm[31:12]_____________                   __opcode[6:0]___ = RISC-V `U`-encoded instruction
+     ____________imm[31:12]_____________                   ___opcode[6:0]__ = RISC-V `U`-encoded instruction
     ```
     
     This layout also tells us how many `U`-encoded instructions can be implemented for TRaX++. With a quick calculation, it can be found that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX++ (provided that we don't reduce the number of `func_code` bits in the future)!
