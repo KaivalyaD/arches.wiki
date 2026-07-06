@@ -166,7 +166,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
 6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating-point operands.
 
-    TRaX++ thread processors support floating point arithmetic through the "F" Extension of the RV32I ISA ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float). For us, that means each thread processor gets a register file of 32 floating-point registers `f0-f32`. Let's allocate the following registers to our operands:
+    TRaX++ thread processors support floating point arithmetic through the "F" Extension of the RV32I ISA (see ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float)). For us, that means each thread processor has a register file of 32 floating-point registers `f0-f31`. Let's allocate the following registers to our operands:
     ```
     f0  = Ray::o::x;
     f1  = Ray::o::y;
