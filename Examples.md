@@ -182,9 +182,6 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     f11 = Sphere::radius;
     ```
    Let us design `sphisect` to return the distance of the hit position from the ray origin (`t`) if a hit was found, or `rtm::Ray::t_max` if no hit was found. Thus, the output of `sphisect` will be a single floating point value. We will let the assembler allocate a destination register (`rd`) for us.
-    ```
-    float t = <rd>;  // rd can be any of f0-f31
-    ```
 
 7. Finally, let us write some code that implements this design! In the `sphisect()` function in file `/src/trax-kernel/custom-instr.hpp`, add a macro under which we can write code that is only visible to the RISC-V C++ compiler.
     ```cpp
@@ -228,9 +225,12 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
 
      `.insn` lets the assembler know that the upcoming instruction is not a standard instruction. `u` is the instruction's encoding. `0x0b` is the bit-pattern of the `custom-0` opcode. `%0` directs the compiler to choose any of the available floating point registers as a destination register (the `rd`). `0x00018` is the value stored in the 20 `imm` bits. In binary, `0x00018 = 0000 0000 0000 0001 1000`. It can be seen in this pattern that `funct3 = 0x0` and `func_code = 0x00003`.
 
-     `: "=f"(t)` maps the variable `t` to the write-only (`=`) floating point (`f`) destination register (`rd`) chosen by the compiler.
+     `: "=f"(t)` maps the variable `t` to the write-only (`=`) floating point (`f`) destination register (`rd`) chosen by the compiler. This may be thought of as having the same behavior as:
+      ```c++
+      float t = <rd>;
+      ```
      
-     `: "f"(f0), ..., "f(f11)"` tells the compiler that an instruction depends on `f0-f11`, preventing it from optimizing away the code that initializes these registers.
+     `: "f"(f0), ..., "f(f11)"` asserts that an instruction depends on `f0-f11`, preventing the compiler from optimizing away the code that initializes these registers.
      ```cpp
      // register declarations
      
@@ -246,7 +246,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
      return hit.t < ray.t_max;
      ```
 
-    Nice! Now the `sphisect()` function will embed the new `sphisect` TRaX++ custom instruction when you compile the kernel next time with your RISC-V GCC C++ compiler! You won't be able to see the `sphisect` mnemonic in your kernel's object dump like other standard instructions. Expect to see something like this in your dump:
+    Nice! Now calling the `sphisect()` function will embed our new `sphisect` instruction when you compile the kernel next time with your RISC-V compiler. However, you won't be able to see the `sphisect` mnemonic in your kernel's object dump like other standard instructions. Instead, expect to see something as follows in your object dump:
 
     ```asm
      # ...
@@ -265,7 +265,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
      101d4:	00018e0b  .insn 4, 0x00018e0b  # that is sphisect! (should be of the form 0x00018<XX>b)
      # ...
     ```
-    Your object dump can have other lines of assembly interleaved in between these lines. Don't worry! That's the compiler doing its job just right! Congratulations if your instruction has made it into your kernel!
+    Your object dump may have other lines of assembly interleaved in between the ones shown above. Don't worry, that's the compiler doing its job just right! Congratulations if your instruction has made it into your kernel!
     
 ## Step 3: Hardware (Cycle-Level) Implementation
 
