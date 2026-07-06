@@ -123,7 +123,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
 
     However, since we are using a custom opcode, we are free to define our own meaning for the `imm` bits. Since we would like to have more than just one instruction per custom opcode, we might want to use the `imm` bits to distinguish our custom instructions, just like how the RISC-V specification uses the `opcode` bits to distinguish its standard instructions. That is exactly what TRaX++ does.
     
-    The TRaX++ custom ISA splits `imm` into 2 fields. The first field is 3 bits wide and is called `funct3 = imm[14:12]`. The second field is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-encoded instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number of `func_code` bits. Currently, there just isn't any need to split `imm` further.
+    The TRaX++ ISA further splits `imm` into 2 fields. The first field is 3 bits wide and is called `funct3 = imm[14:12]`. The second field is the remaining 17 bits of `imm` and is called `func_code = imm[31:15]`. When `funct3 = 0x0`, TRaX++ interprets the instruction as a `U`-encoded instruction. It must be noted that since we are inventing a custom instruction, we are free to limit the number of `func_code` bits. Currently, there just isn't any need to split `imm` further.
     
     That gives us a layout for any `U`-type TRaX++ custom instruction:
     ```
