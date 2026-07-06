@@ -85,7 +85,7 @@ Congratulations if you have this working! Your gold implementation is ready to b
 
 ## Part 2: Designing the Instruction
 
-In this step, we will design a new TRaX++ custom RISC-V instruction that will be invoking our ray-sphere intersection module.
+In this step, we will design a new TRaX++ custom RISC-V instruction which will invoke our ray-sphere intersection module.
 
 To design an instruction means deciding the following information:
   * the number of operands;
