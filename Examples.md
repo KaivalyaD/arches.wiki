@@ -166,7 +166,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
 6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating-point operands.
 
-    The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) states that each thread processor must have its own register file of 32 floating-point registers `f0-f31`, each 32 bits wide. Let's allocate the following registers to our operands:
+    The ["F" Extension for Single-Precision Floating-Point](https://riscv.github.io/riscv-isa-manual/snapshot/spec/#single-float) states that thread processors supporting floating point arithmetic must have their own register files of 32 floating-point registers `f0-f31`, each being 32 bits wide. Let's allocate the following registers to our operands:
     ```
     f0  = Ray::o::x;
     f1  = Ray::o::y;
