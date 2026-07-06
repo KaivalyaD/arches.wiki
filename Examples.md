@@ -281,7 +281,7 @@ When we say "Hardware Implementation", we don't actually mean making physical ha
    
 The closer this information is to actual hardware, the more accurate your Arches simulation will be. More on this later.
 
-1. Let us begin implementing our hardware by having `sphisect` invoke our sphere intersection hardware unit. You will find an array `InstructionInfo isa_custom0_000_imm[]` in file `src/arches-v2/main.cpp`. `custom0` is our instruction's opcode and `000` is the `func_code`. This array contains all the `U`-encoded TRaX++ custom instructions! Add our `sphisect` instruction to this array as follows:
+1. Let us begin implementing our hardware by having `sphisect` invoke our sphere intersection hardware unit. You will find an array `InstructionInfo isa_custom0_000_imm[]` in file `src/arches-v2/main.cpp`. `custom0` is our instruction's opcode and `000` is the `func3`. This array contains all the `U`-encoded TRaX++ custom instructions! Add our `sphisect` instruction to this array as follows:
     ```cpp
     const static InstructionInfo isa_custom0_000_imm[8] =
     {
