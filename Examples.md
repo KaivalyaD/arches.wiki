@@ -164,7 +164,9 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
      31                  14      11                  6           0
     ```
     
-    The `rd` bits will be filled for us by the assembler. We have completed designing a bitwise layout for our custom instruction!
+    We have completed designing a bitwise layout for our custom instruction!
+
+    But what about the `rd` field? As we will see soon, the remaining 5 `rd` bits will be filled in by the assembler.
     
 6. The last design step is to decide the operands for our instruction and the registers they will be using. We already know the arguments of our sphere intersection function: `rtm::Sphere` and `rtm::Ray`. That means we have 12 floating-point operands.
 
