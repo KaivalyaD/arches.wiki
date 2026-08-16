@@ -154,7 +154,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
 
     Instead of addressing these ambiguities within the ISA, that responsibility is handed off to the custom ISA designers. TRaX ISA designers decided that when the `opcode` field is `custom-0`, then `funct3` will be used to determine an instruction's encoding.
     
-    Since we have decided that `sphisect` will be a `U`-encoded instruction, we must choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
+    Since we have decided that `sphisect` will be a `U`-encoded instruction, we must set `funct3 = 0x0` and choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
     Our instruction layout thus becomes:
     ```
