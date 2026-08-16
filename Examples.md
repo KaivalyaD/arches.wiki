@@ -1,4 +1,4 @@
-# Adding a Custom Shared Function Unit to a TRaX Thread Multiprocessor
+# Adding a Custom Shared Function Unit (SFU) to TRaX Thread Multiprocessors
 
 This example shows how to design a toy Shared Function Unit (SFU) and add it to the TRaX Thread Multiprocessor to accelerate ray-sphere intersections.
 
@@ -271,7 +271,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
 ## Step 3: Hardware (Cycle-Level) Implementation
 
-In this step, we will build all the plumbing required to make the TRaX++ thread processors run our sphere intersection unit when they encounter our custom `sphisect` instruction.
+In this step, we will build all the plumbing required to make the TRaX thread processors run our sphere intersection unit when they encounter our custom `sphisect` instruction.
 
 When we say "Hardware Implementation", we don't actually mean making physical hardware. We just intend to describe the new hardware at a highly resolved granularity (with cycle-level accuracy) to the Arches simulator. That means defining the following information:
 
@@ -283,7 +283,7 @@ When we say "Hardware Implementation", we don't actually mean making physical ha
    
 The closer this information is to actual hardware, the more accurate your Arches simulation will be. More on this later.
 
-1. Let us begin implementing our hardware by having `sphisect` invoke our sphere intersection hardware unit. You will find an array `InstructionInfo isa_custom0_000_imm[]` in file `src/arches-v2/main.cpp`. `custom0` is our instruction's opcode and `000` is `funct3`. This array contains all the `U`-encoded TRaX++ custom instructions! Add our `sphisect` instruction to this array as follows:
+1. Let us begin implementing our hardware by having `sphisect` invoke our sphere intersection hardware unit. You will find an array `InstructionInfo isa_custom0_000_imm[]` in file `src/arches-v2/main.cpp`. `custom0` is our instruction's opcode and `000` is `funct3`. This array contains all the `U`-encoded TRaX custom instructions! Add our `sphisect` instruction to this array as follows:
     ```cpp
     const static InstructionInfo isa_custom0_000_imm[8] =
     {
@@ -300,7 +300,7 @@ The closer this information is to actual hardware, the more accurate your Arches
    ```cpp
    ISA::RISCV::InstructionTypeNameDatabase::get_instance()[ISA::RISCV::InstrType::CUSTOM4] = "SPHISECT";
    ```
-   Now the TRaX++ thread processor decoders do actually recognise an instruction called `sphisect`, and will call the function declared by `EXEC_DECL`.
+   Now the TRaX thread processor decoders do actually recognise an instruction called `sphisect`, and will call the function declared by `EXEC_DECL`.
    
 3. Now let's make our hardware functionally accurate. It must first correctly extract values from registers `f0-f11` and then call the same `rtm::intersect()` function we defined in `include/rtm/intersect.hpp` earlier while implementing our gold reference.
     ```cpp
