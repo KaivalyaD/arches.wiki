@@ -136,17 +136,17 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     This layout also tells us how many `U`-encoded instructions can be implemented for TRaX. A quick calculation suggests that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX, provided that we don't reduce the number of `func_code` bits in the future!
     
-5. During the Instruction Decode (`ID`) stage of a thread processor, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. It then uses the `funct3` and `func_code` fields to decode the TRaX ISA instruction, and the Execute (`EX`) stage appropriately directs it to the TRaX hardware unit which can execute that instruction.
+5. During the Instruction Decode (`ID`) stage, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. In such situations, the decoder uses the `funct3` and `func_code` fields to decode the custom TRaX ISA instruction. The Execute (`EX`) stage directs such instructions' execution information to the hardware units that know how to execute these instructions, instead of passing it on to the ALU.
     
-    Here is a complete list of TRaX ISA instructions and the hardware units they target:
+    Following is a complete list of custom TRaX ISA instructions and the hardware units they target:
 
-    |  Mnemonic  | `func_code` | `funct3` | TRaX ISA Encoding   | TRaX Hardware Unit        |
-    | :---:      | :---:       | :---:    | :---:               | :---:                     |
-    | `fchthrd`  | 0x00000     | 0x0      | `U`                 | Thread Processor Unit     |
-    | `boxisect` | 0x00001     | 0x0      | `U`                 | Box Intersection SFU      |
-    | `triisect` | 0x00002     | 0x0      | `U`                 | Triangle Intersection SFU |
-    | `traceray` | Not Defined | 0x5      | `I`                 | Ray Traversal Unit        |
-    | `sample2d` | Not Defined | 0x6      | `I`                 | Texturing Unit            |
+    |  Mnemonic  | `func_code` | `funct3` | TRaX ISA Encoding   | TRaX Hardware Unit        | State      |
+    | :---:      | :---:       | :---:    | :---:               | :---:                     | :---:      |
+    | `fchthrd`  | 0x00000     | 0x0      | `U`                 | Tile Scheduler Unit       | In Use     |
+    | `boxisect` | 0x00001     | 0x0      | `U`                 | Box Intersection SFU      | Deprecated |
+    | `triisect` | 0x00002     | 0x0      | `U`                 | Triangle Intersection SFU | Deprecated |
+    | `traceray` | Not Defined | 0x5      | `I`                 | Ray Traversal Unit        | In Use     |
+    | `sample2d` | Not Defined | 0x6      | `I`                 | Texture Processor Unit    | In Use     |
     
     Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** `U`-encoded according to TRaX ISA. This is true, even if it was `U`-encoded according to the RISC-V ISA. This disparity arises from an implementation detail.
 
