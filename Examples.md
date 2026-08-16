@@ -136,9 +136,9 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     This layout also tells us how many `U`-encoded instructions can be implemented for TRaX. A quick calculation suggests that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX, provided that we don't reduce the number of `func_code` bits in the future!
     
-5. During the Instruction Decode (`ID`) stage of a thread processor, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. It then uses the `funct3` and `func_code` fields to identify the TRaX custom ISA instruction and target the appropriate hardware unit that executes it.
+5. During the Instruction Decode (`ID`) stage of a thread processor, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. It then uses the `funct3` and `func_code` fields to decode the TRaX ISA instruction, and the Execute (`EX`) stage appropriately directs it to the TRaX hardware unit which can execute that instruction.
     
-    The TRaX ISA has the following custom instructions targeting their respective hardware units:
+    Here is a complete list of TRaX ISA instructions and the hardware units they target:
 
     |  Mnemonic  | `func_code` | `funct3` | TRaX ISA Encoding   | TRaX Hardware Unit        |
     | :---:      | :---:       | :---:    | :---:               | :---:                     |
@@ -148,7 +148,7 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     | `traceray` | Not Defined | 0x5      | `I`                 | Ray Traversal Unit        |
     | `sample2d` | Not Defined | 0x6      | `I`                 | Texturing Unit            |
     
-    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** `U`-encoded according to TRaX ISA (even if it was `U`-encoded according to the RISC-V ISA). This disparity arises from an implementation detail.
+    Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** `U`-encoded according to TRaX ISA. This is true, even if it was `U`-encoded according to the RISC-V ISA. This disparity arises from an implementation detail.
 
     The RISC-V ISA uses the `opcode` field to identify an instruction's encoding. Different encodings assign different meanings to the same bit positions in an instruction. `I`-encoded instructions treat `funct3` bits as an extension to `opcode`, while the `imm` field overlaps `funct3` in `U`-encoded instructions. While designing a RISC-V ISA _extension_ however, the primary means used by the decoder stage to distinguish between encodings (the `opcode`) cannot work anymore, as instructions encoded differently may have the same custom opcode (like `custom-0`). How is the ISA then supposed to distinguish, for instance, `I` from `U`?
 
