@@ -1,6 +1,6 @@
 # Adding a Custom Shared Function Unit (SFU) to TRaX Thread Multiprocessors
 
-This example shows how to design a toy Shared Function Unit (SFU) and add it to the TRaX Thread Multiprocessor to accelerate ray-sphere intersections.
+This example shows how to design a toy Shared Function Unit (SFU) and add it to TRaX Thread Multiprocessors for accelerating ray-sphere intersections.
 
 Here is a stepwise breakdown of the workflow we will be using:
    1. [Creating a functionally accurate implementation of our unit that we will use as our reference.](https://github.com/KaivalyaD/arches/wiki/Examples#step-1-software-functionally-correct-implementation)
