@@ -136,9 +136,9 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     This layout also tells us how many `U`-encoded instructions can be implemented for TRaX. A quick calculation suggests that there are $2^{17}$ $=$ 131,072 unique `func_code`s. Since each `func_code` corresponds to a unique `U`-encoded instruction, we can implement 131,072 different `U`-encoded custom instructions for TRaX, provided that we don't reduce the number of `func_code` bits in the future!
     
-5. During the Instruction Decode (`ID`) stage, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. In such situations, the decoder uses the `funct3` and `func_code` fields to decode the custom TRaX ISA instruction. The Execute (`EX`) stage directs such instructions' execution information to the hardware units that know how to execute these instructions, instead of passing it on to the ALU.
+5. During the Instruction Decode (`ID`) stage, if an instruction was found to have `opcode = custom-0`, then the decoder knows that the instruction is not a standard RISC-V instruction. In such situations, the decoder uses the `funct3` and `func_code` fields to decode the TRaX ISA instruction. The Execute (`EX`) stage directs such instructions' execution information to the hardware units that know how to execute these instructions, instead of passing it on to the ALU.
     
-    Following is a complete list of custom TRaX ISA instructions and the hardware units they target:
+    Following is a complete list of the custom TRaX ISA instructions and the hardware units they target:
 
     |  Mnemonic  | `func_code` | `funct3` | TRaX ISA Encoding   | TRaX Hardware Unit        | State      |
     | :---:      | :---:       | :---:    | :---:               | :---:                     | :---:      |
@@ -150,9 +150,11 @@ As you might guess, this process is not arbitrary. We must follow the RISC-V ISA
     
     Note that when `funct3` $\neq$ `0x0`, the instruction is **_not_** `U`-encoded according to TRaX ISA. This is true, even if it was `U`-encoded according to the RISC-V ISA. This disparity arises from an implementation detail.
 
-    The RISC-V ISA uses the `opcode` field to identify an instruction's encoding. Different encodings assign different meanings to the same bit positions in an instruction. `I`-encoded instructions treat `funct3` bits as an extension to `opcode`, while the `imm` field overlaps `funct3` in `U`-encoded instructions. While designing a RISC-V ISA _extension_ however, the primary means used by the decoder stage to distinguish between encodings (the `opcode`) cannot work anymore, as instructions encoded differently may have the same custom opcode (like `custom-0`). How is the ISA then supposed to distinguish, for instance, `I` from `U`?
+    The RISC-V ISA uses the `opcode` field to identify an instruction's encoding. Different encodings assign different meanings to the same bit positions in an instruction. `I`-encoded instructions treat `funct3` bits as an extension to `opcode`, while the `imm` field overlaps `funct3` in `U`-encoded instructions.
 
-    Instead of addressing these ambiguities within the ISA, that responsibility is handed off to the custom ISA designers. TRaX ISA designers decided that when the `opcode` field is `custom-0`, then `funct3` will be used to determine an instruction's encoding.
+    While designing a RISC-V ISA _extension_ however, the primary means used by the decoder stage to distinguish between encodings (the `opcode`) cannot work anymore, as instructions encoded differently may have the same custom opcode (like `custom-0`). How are we then supposed to distinguish, for instance, `I` from `U`?
+
+    Instead of addressing these ambiguities within the base ISA, it is resolved by the custom ISA designers. TRaX ISA designers decided that when the `opcode` field is `custom-0`, then `funct3` will be used to determine an instruction's encoding.
     
     Since we have decided that `sphisect` will be a `U`-encoded instruction, we must set `funct3 = 0x0` and choose a `func_code` from the set of available `func_code`s $=$ `[0x00003, 0x1ffff]`. Let's choose the function code `0x00003`.
     
